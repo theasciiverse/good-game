@@ -1183,6 +1183,8 @@ void gg_render_world(struct gg_renderer *r, const struct gg_world *w)
 
 	snprintf(buf, sizeof(buf), "LINEAGE: %s  SEED: %" PRIu64,
 		 w->boss.lineage, w->seed);
+	if ((int)strlen(buf) + 22 > r->cols) /* no room beside the flasks */
+		snprintf(buf, sizeof(buf), "LINEAGE: %s", w->boss.lineage);
 	put_str(r, r->cols - (int)strlen(buf) - 1, 1, buf, GG_COL_GRAY, 0);
 
 	/* 8. Bottom Souls-style Boss HP & Poise Bar */
