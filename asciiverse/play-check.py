@@ -24,17 +24,29 @@ def number(line, name):
 
 
 print("--- a fight at 100x30")
-game = Game(program, tempfile.mkdtemp(), args=["-s", "2"])
-game.wait("the classes", lambda: game.shows("[3] Pyromancer"))
-game.key("d")
-game.wait("the Rogue chosen", lambda: game.shows("twin daggers, extended roll"))
-game.key("enter")
-game.wait("the arena", lambda: game.logged("fight") and game.shows("[Rogue]"))
-game.hold("d")
-time.sleep(1.0)
-game.hold(None)
-states = [int(number(line, "state")) for line in game.logged("playing")]
-assert 5 not in states, "holding D dashes"
+for attempt in range(1, 6):
+    game = Game(program, tempfile.mkdtemp(), args=["-s", "2"])
+    game.wait("the classes", lambda: game.shows("[3] Pyromancer"))
+    game.key("d")
+    game.wait("the Rogue chosen", lambda: game.shows("twin daggers, extended roll"))
+    game.key("enter")
+    game.wait("the arena", lambda: game.logged("fight") and game.shows("[Rogue]"))
+    game.hold("d")
+    time.sleep(1.0)
+    game.hold(None)
+    # when the game got the repeats: a slow machine may send one so late that
+    # it is rightly taken for a second tap, which says nothing about the game
+    with open(game.log, encoding="utf-8", errors="replace") as file:
+        arrived = [float(line.split()[0]) for line in file if "keys right" in line][1:]
+    gap = max(b - a for a, b in zip(arrived, arrived[1:]))
+    dashed = 5 in [int(number(line, "state")) for line in game.logged("playing")]
+    print(f"         {len(arrived)} repeats, at most {gap * 1000:.0f} ms apart, {'dashed' if dashed else 'walked'}")
+    if not dashed:
+        break
+    assert gap >= 0.1, "holding D dashes"
+    game.stop()
+else:
+    sys.exit("this machine is too slow to hold a key")
 assert number(game.logged("playing")[-1], "x") > 20, "holding D does not walk"
 first = game.fight(full=95)
 print(f"         {first}:{game.logged(first)[-1]}")
