@@ -1226,7 +1226,9 @@ void gg_render_world(struct gg_renderer *r, const struct gg_world *w)
 
 	/* 9. Controls Footer */
 	put_centered(r, r->rows - 1,
-		     "[A/D]Mv [W/S]Jmp/Dck [F/SPC]Dsh/Rol [P]Pry [J]Fst [K]Hvy/Plg [U]Rng [I]Art",
+		     r->cols >= 84 ?
+		     "[A/D]Mv [W/S]Jmp/Dck [F/SPC]Dsh/Rol [P]Pry [J]Fst [K]Hvy/Plg [U]Rng [I]Art [E]Heal" :
+		     "[A/D]Mv [W/S]Jmp/Dck [F/SPC]Dsh/Rol [P]Pry [J]Fst [K]Hvy [U]Rng [I]Art [E]Heal",
 		     GG_COL_GRAY, 0);
 }
 
