@@ -104,6 +104,7 @@ enum gg_outcome gg_run(const struct gg_config *cfg)
 			if (in.confirm || in.roll) {
 				gg_world_init(&world, selected_class,
 					      current_seed);
+				outcome_ticks = 0;
 				gg_session_event("fight", &world);
 				screen = GG_SCREEN_PLAYING;
 			} else {
@@ -156,6 +157,7 @@ enum gg_outcome gg_run(const struct gg_config *cfg)
 							gg_rng_next(&world.rng);
 					gg_world_init(&world, selected_class,
 						      current_seed);
+					outcome_ticks = 0;
 					gg_session_event("fight", &world);
 					screen = GG_SCREEN_PLAYING;
 				} else if (in.class_menu) {

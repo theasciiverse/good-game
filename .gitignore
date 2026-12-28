@@ -2,3 +2,7 @@
 *.exe
 /gg
 /test_gg
+/out/
+/build/
+/dist/
+__pycache__/
