@@ -1,6 +1,7 @@
 #include "gg/gg.h"
 #include "gg/render.h"
 #include "gg/rng.h"
+#include "gg/session.h"
 #include "gg/term.h"
 #include "gg/world.h"
 
@@ -55,6 +56,7 @@ enum gg_outcome gg_run(const struct gg_config *cfg)
 
 	if (local_cfg.skip_menu) {
 		gg_world_init(&world, selected_class, current_seed);
+		gg_session_event("fight", &world);
 		screen = GG_SCREEN_PLAYING;
 	} else {
 		screen = GG_SCREEN_MENU;
@@ -70,6 +72,11 @@ enum gg_outcome gg_run(const struct gg_config *cfg)
 		gg_term_get_size(&cols, &rows);
 		gg_renderer_resize(&renderer, cols, rows);
 		gg_term_poll_input(&in);
+
+		gg_session_frame(screen == GG_SCREEN_MENU ? "menu" :
+				 screen == GG_SCREEN_PLAYING ? "playing" :
+				 "outcome", &in,
+				 screen == GG_SCREEN_PLAYING ? &world : NULL);
 
 		if (in.quit) {
 			if (screen != GG_SCREEN_OUTCOME)
@@ -97,6 +104,7 @@ enum gg_outcome gg_run(const struct gg_config *cfg)
 			if (in.confirm || in.roll) {
 				gg_world_init(&world, selected_class,
 					      current_seed);
+				gg_session_event("fight", &world);
 				screen = GG_SCREEN_PLAYING;
 			} else {
 				gg_render_menu(&renderer, selected_class,
@@ -109,16 +117,20 @@ enum gg_outcome gg_run(const struct gg_config *cfg)
 			gg_render_world(&renderer, &world);
 
 			if (world.boss.hp <= 0) {
-				if (outcome_ticks == 0)
+				if (outcome_ticks == 0) {
 					last_outcome = GG_OUTCOME_VICTORY;
+					gg_session_event("victory", &world);
+				}
 				outcome_ticks++;
 				if (outcome_ticks >= 22) {
 					outcome_ticks = 0;
 					screen = GG_SCREEN_OUTCOME;
 				}
 			} else if (world.player.hp <= 0) {
-				if (outcome_ticks == 0)
+				if (outcome_ticks == 0) {
 					last_outcome = GG_OUTCOME_DEFEAT;
+					gg_session_event("defeat", &world);
+				}
 				outcome_ticks++;
 				if (outcome_ticks >= 16) {
 					outcome_ticks = 0;
@@ -144,6 +156,7 @@ enum gg_outcome gg_run(const struct gg_config *cfg)
 							gg_rng_next(&world.rng);
 					gg_world_init(&world, selected_class,
 						      current_seed);
+					gg_session_event("fight", &world);
 					screen = GG_SCREEN_PLAYING;
 				} else if (in.class_menu) {
 					if (last_outcome == GG_OUTCOME_VICTORY)
@@ -162,6 +175,7 @@ enum gg_outcome gg_run(const struct gg_config *cfg)
 			gg_term_sleep_ms((long)(frame_ms - elapsed));
 	}
 
+	gg_session_event("quit", NULL);
 	gg_renderer_free(&renderer);
 	gg_term_shutdown();
 	return last_outcome;

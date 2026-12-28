@@ -20,6 +20,7 @@ CORE_SRCS := \
 	src/boss_ai.c \
 	src/world.c \
 	src/render.c \
+	src/session.c \
 	src/game.c
 
 CORE_OBJS := $(CORE_SRCS:.c=.o)
