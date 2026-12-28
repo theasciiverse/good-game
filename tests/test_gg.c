@@ -1,4 +1,5 @@
 #include "gg/boss.h"
+#include "gg/keys.h"
 #include "gg/player.h"
 #include "gg/render.h"
 #include "gg/rng.h"
@@ -404,6 +405,88 @@ static void test_expanded_player_attacks_and_ballistics(void)
 	       "Plunge Slam impacts ground with screen shake");
 }
 
+static void feed_keys(struct gg_keys *k, const char *bytes, uint64_t now_ms,
+		      struct gg_input_state *in)
+{
+	memset(in, 0, sizeof(*in));
+	gg_keys_feed(k, (const unsigned char *)bytes, strlen(bytes), now_ms,
+		     in);
+	gg_keys_finish(k, in);
+}
+
+/* Walks for two seconds on 25 key repeats a second; how often did it dash? */
+static int dashes_while_holding(const char *key)
+{
+	struct gg_world w;
+	struct gg_keys k;
+	struct gg_input_state in;
+	int dashes = 0;
+	int i;
+
+	gg_world_init(&w, GG_CLASS_KNIGHT, 1234ULL);
+	memset(&k, 0, sizeof(k));
+	for (i = 0; i < 75; i++) {
+		/* first press, half a second of nothing, then the repeats */
+		int now = 1000 + i * 1000 / GG_TICK_HZ;
+		int sent = i == 0 || (i >= 15 && now / 40 != (now - 33) / 40);
+
+		feed_keys(&k, sent ? key : "", (uint64_t)now, &in);
+		gg_player_update(&w.player, &in, &w);
+		dashes += (w.player.state == GG_PSTATE_DASH);
+	}
+	return dashes;
+}
+
+static void test_held_keys(void)
+{
+	struct gg_keys k;
+	struct gg_input_state in;
+
+	EXPECT(dashes_while_holding("d") == 0, "Holding D only walks");
+	EXPECT(dashes_while_holding("\x1b[C") == 0, "Holding Right only walks");
+
+	/* An ordinary terminal */
+	memset(&k, 0, sizeof(k));
+	feed_keys(&k, "d", 1000, &in);
+	EXPECT(in.move_right && !in.move_repeat, "A press is a press");
+	feed_keys(&k, "d", 1040, &in);
+	EXPECT(in.move_right && in.move_repeat, "40 ms later it is a repeat");
+	feed_keys(&k, "d", 1200, &in);
+	EXPECT(in.move_right && !in.move_repeat, "160 ms later a second tap");
+	feed_keys(&k, "", 1233, &in);
+	EXPECT(!in.move_right, "Nothing is held without releases");
+	feed_keys(&k, "\x1b", 1300, &in);
+	EXPECT(!in.quit, "An escape may be half an arrow key");
+	feed_keys(&k, "[D", 1333, &in);
+	EXPECT(in.move_left && !in.quit, "Arrow key in two parts");
+	feed_keys(&k, "\x1b", 1400, &in);
+	feed_keys(&k, "", 1433, &in);
+	EXPECT(in.quit, "Esc alone quits");
+
+	/* One with the kitty keyboard protocol */
+	memset(&k, 0, sizeof(k));
+	feed_keys(&k, "\x1b[?15u", 1000, &in);
+	feed_keys(&k, "\x1b[100u", 1100, &in);
+	EXPECT(in.move_right && !in.move_repeat, "Kitty: press D");
+	feed_keys(&k, "", 1133, &in);
+	EXPECT(in.move_right && in.move_repeat, "Kitty: D stays down");
+	feed_keys(&k, "\x1b[106u", 1166, &in);
+	EXPECT(in.move_right && in.light_atk, "Kitty: attack on the move");
+	feed_keys(&k, "\x1b[106;1:3u\x1b[97u", 1200, &in);
+	EXPECT(in.move_left && !in.move_right && !in.light_atk,
+	       "Kitty: the last direction counts");
+	feed_keys(&k, "\x1b[97;1:3u", 1233, &in);
+	EXPECT(in.move_right && in.move_repeat, "Kitty: back to D");
+	feed_keys(&k, "\x1b[100;1:3u", 1266, &in);
+	EXPECT(!in.move_right, "Kitty: D let go");
+	feed_keys(&k, "\x1b[1;1:1B", 1300, &in);
+	EXPECT(in.crouch, "Kitty: Down");
+	feed_keys(&k, "\x1b[O", 1333, &in);
+	EXPECT(!in.crouch, "Keys are up when the window loses the focus");
+	feed_keys(&k, "\x1b[99;5u", 1366, &in);
+	EXPECT(in.quit, "Kitty: Ctrl-C");
+}
+
 static void test_player_combat_dash_dodge_and_parry(void)
 {
 	struct gg_world w;
@@ -650,6 +733,7 @@ int main(void)
 	test_procedural_boss_generation();
 	test_kinematics_double_jump_and_air_dash();
 	test_expanded_player_attacks_and_ballistics();
+	test_held_keys();
 	test_player_combat_dash_dodge_and_parry();
 	test_scrolling_camera();
 	test_boss_ai_screen_attacks_and_phase_two();

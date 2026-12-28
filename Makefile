@@ -13,6 +13,7 @@ LDFLAGS := -lm
 CORE_SRCS := \
 	src/rng.c \
 	src/term.c \
+	src/keys.c \
 	src/player.c \
 	src/boss_catalog.c \
 	src/boss_gen.c \

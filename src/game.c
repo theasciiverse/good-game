@@ -80,11 +80,11 @@ enum gg_outcome gg_run(const struct gg_config *cfg)
 
 		switch (screen) {
 		case GG_SCREEN_MENU:
-			if (in.move_left) {
+			if (in.move_left && !in.move_repeat) {
 				selected_class = (enum gg_class_id)(
 					((int)selected_class + GG_CLASS_COUNT - 1) %
 					GG_CLASS_COUNT);
-			} else if (in.move_right) {
+			} else if (in.move_right && !in.move_repeat) {
 				selected_class = (enum gg_class_id)(
 					((int)selected_class + 1) %
 					GG_CLASS_COUNT);

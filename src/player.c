@@ -146,15 +146,16 @@ static int detect_double_tap(struct gg_player *p,
 			     const struct gg_input_state *in)
 {
 	int tap_dir = 0;
+	int pressed = !in->move_repeat; /* auto-repeat is no tap */
 
 	if (p->last_tap_timer > 0)
 		p->last_tap_timer--;
 	else
 		p->last_tap_dir = 0;
 
-	if (in->move_left && !p->prev_move_left)
+	if (in->move_left && !p->prev_move_left && pressed)
 		tap_dir = -1;
-	else if (in->move_right && !p->prev_move_right)
+	else if (in->move_right && !p->prev_move_right && pressed)
 		tap_dir = 1;
 
 	p->prev_move_left = in->move_left;

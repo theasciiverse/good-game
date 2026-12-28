@@ -1,27 +1,14 @@
 #include "gg/term.h"
+#include "gg/keys.h"
 
 #include <stdlib.h>
 #include <string.h>
 
-static void map_ascii_key(unsigned char c, struct gg_input_state *in)
+static struct gg_keys g_keys;
+
+void gg_term_map_key(unsigned char c, struct gg_input_state *in)
 {
 	switch (c) {
-	case 'a':
-	case 'A':
-		in->move_left = 1;
-		break;
-	case 'd':
-	case 'D':
-		in->move_right = 1;
-		break;
-	case 'w':
-	case 'W':
-		in->jump = 1;
-		break;
-	case 's':
-	case 'S':
-		in->crouch = 1;
-		break;
 	case 'j':
 	case 'J':
 	case 'z':
@@ -220,6 +207,32 @@ int gg_term_interrupted(void)
 	return InterlockedCompareExchange(&g_interrupted, 0, 0) != 0;
 }
 
+/* Which direction a key is for, and whether it is already down */
+static enum gg_key direction_key(WORD vk, int *down)
+{
+	switch (vk) {
+	case VK_LEFT:
+	case 'A':
+		*down = g_keys.left;
+		return GG_KEY_LEFT;
+	case VK_RIGHT:
+	case 'D':
+		*down = g_keys.right;
+		return GG_KEY_RIGHT;
+	case VK_UP:
+	case 'W':
+		*down = g_keys.up;
+		return GG_KEY_UP;
+	case VK_DOWN:
+	case 'S':
+		*down = g_keys.down;
+		return GG_KEY_DOWN;
+	default:
+		*down = 0;
+		return GG_KEY_NONE;
+	}
+}
+
 int gg_term_poll_input(struct gg_input_state *in)
 {
 	INPUT_RECORD recs[64];
@@ -227,41 +240,43 @@ int gg_term_poll_input(struct gg_input_state *in)
 	DWORD count = 0;
 	DWORD i;
 	int got_any = 0;
+	uint64_t now = gg_term_now_ms();
 
 	memset(in, 0, sizeof(*in));
 	if (g_h_in == INVALID_HANDLE_VALUE)
 		return 0;
 
-	if (!GetNumberOfConsoleInputEvents(g_h_in, &avail) || avail == 0)
-		return 0;
-
-	if (!ReadConsoleInputA(g_h_in, recs, 64, &count) || count == 0)
-		return 0;
+	g_keys.releases = 1;
+	if (!GetNumberOfConsoleInputEvents(g_h_in, &avail) || avail == 0 ||
+	    !ReadConsoleInputA(g_h_in, recs, 64, &count))
+		count = 0;
 
 	for (i = 0; i < count; i++) {
 		const KEY_EVENT_RECORD *ke;
 		unsigned char ch;
+		enum gg_key_event ev;
+		enum gg_key dir;
+		int down;
 
+		if (recs[i].EventType == FOCUS_EVENT &&
+		    !recs[i].Event.FocusEvent.bSetFocus)
+			gg_keys_let_go(&g_keys);
 		if (recs[i].EventType != KEY_EVENT)
 			continue;
 		ke = &recs[i].Event.KeyEvent;
+		dir = direction_key(ke->wVirtualKeyCode, &down);
+		if (dir != GG_KEY_NONE) {
+			ev = !ke->bKeyDown ? GG_KEV_RELEASE :
+			     down ? GG_KEV_REPEAT : GG_KEV_PRESS;
+			gg_keys_direction(&g_keys, dir, ev, now, in);
+			got_any = 1;
+			continue;
+		}
 		if (!ke->bKeyDown)
 			continue;
 		got_any = 1;
 
 		switch (ke->wVirtualKeyCode) {
-		case VK_LEFT:
-			in->move_left = 1;
-			continue;
-		case VK_RIGHT:
-			in->move_right = 1;
-			continue;
-		case VK_UP:
-			in->jump = 1;
-			continue;
-		case VK_DOWN:
-			in->crouch = 1;
-			continue;
 		case VK_ESCAPE:
 			in->quit = 1;
 			continue;
@@ -277,10 +292,13 @@ int gg_term_poll_input(struct gg_input_state *in)
 			InterlockedExchange(&g_interrupted, 1);
 			in->quit = 1;
 		} else if (ch != 0) {
-			map_ascii_key(ch, in);
+			/* a character without its key: not held */
+			gg_keys_char(&g_keys, ch, GG_KEV_PRESS, now, in);
+			gg_keys_char(&g_keys, ch, GG_KEV_RELEASE, now, in);
 		}
 	}
 
+	gg_keys_finish(&g_keys, in);
 	return got_any;
 }
 
@@ -346,7 +364,8 @@ static void on_signal(int sig)
 
 void gg_term_shutdown(void)
 {
-	const char *restore_seq = "\x1b[0m\x1b[?25h\x1b[?1049l";
+	const char *restore_seq =
+		"\x1b[<u\x1b[?1004l\x1b[0m\x1b[?25h\x1b[?1049l";
 
 	if (!g_term_active)
 		return;
@@ -359,7 +378,12 @@ int gg_term_init(void)
 {
 	struct termios raw;
 	struct sigaction sa;
-	const char *init_seq = "\x1b[?1049h\x1b[?25l\x1b[2J\x1b[H";
+	/*
+	 * The last three: ask for key releases (kitty keyboard protocol), ask
+	 * whether that worked, and report when the window loses the focus.
+	 */
+	const char *init_seq = "\x1b[?1049h\x1b[?25l\x1b[2J\x1b[H"
+			       "\x1b[>15u\x1b[?u\x1b[?1004h";
 
 	if (g_term_active)
 		return 0;
@@ -418,51 +442,12 @@ int gg_term_poll_input(struct gg_input_state *in)
 {
 	unsigned char buf[128];
 	ssize_t n;
-	ssize_t i = 0;
 
 	memset(in, 0, sizeof(*in));
 	n = read(STDIN_FILENO, buf, sizeof(buf));
-	if (n <= 0)
-		return 0;
-
-	while (i < n) {
-		unsigned char c = buf[i++];
-
-		if (c == 0x03) { /* Ctrl-C */
-			g_interrupted = 1;
-			in->quit = 1;
-			continue;
-		}
-		if (c == 0x1b) {
-			if (i + 1 < n && buf[i] == '[') {
-				unsigned char code = buf[i + 1];
-				i += 2;
-				switch (code) {
-				case 'A':
-					in->jump = 1;
-					break;
-				case 'B':
-					in->crouch = 1;
-					break;
-				case 'C':
-					in->move_right = 1;
-					break;
-				case 'D':
-					in->move_left = 1;
-					break;
-				default:
-					break;
-				}
-			} else if (i >= n) {
-				in->quit = 1;
-			}
-			continue;
-		}
-
-		map_ascii_key(c, in);
-	}
-
-	return 1;
+	gg_keys_feed(&g_keys, buf, n > 0 ? (size_t)n : 0, gg_term_now_ms(), in);
+	gg_keys_finish(&g_keys, in);
+	return n > 0;
 }
 
 void gg_term_write_frame(const char *buf, size_t len)

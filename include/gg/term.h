@@ -42,8 +42,10 @@ struct gg_input_state {
 	int class_menu;
 	int quit;
 	int raw_num; /* 1..9 if digit pressed, else 0 */
+	int move_repeat; /* the direction is held, not newly pressed */
 };
 
+void gg_term_map_key(unsigned char c, struct gg_input_state *in);
 int gg_term_init(void);
 void gg_term_shutdown(void);
 void gg_term_get_size(int *cols, int *rows);
