@@ -3,7 +3,7 @@
 static const char *g_intro_quotes[] = {
 	"Your end is here.",
 	"Kneel before the ash.",
-	"Another hollow dares the fog?",
+	"Another fool dares the fog?",
 	"Steel yourself, little spark.",
 	"None leave this sanctum whole.",
 	"Let the cinders judge you.",

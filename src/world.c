@@ -25,7 +25,7 @@ void gg_world_init(struct gg_world *w, enum gg_class_id cls, uint64_t seed)
 	w->boss.facing = -1;
 
 	w->camera_x = 0.0f;
-	gg_world_announce(w, "TRAVERSE THE FOG", 55);
+	gg_world_announce(w, "ENTER THE FOG", 55);
 }
 
 void gg_world_spawn_projectile(struct gg_world *w, enum gg_proj_owner owner,

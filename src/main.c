@@ -7,7 +7,7 @@
 
 static void print_usage(const char *prog)
 {
-	printf("Good Game (gg) - 2D ASCII Souls-like Terminal Boss Rush\n\n"
+	printf("Good Game (gg) - 2D ASCII Terminal Boss Rush\n\n"
 	       "Usage: %s [options]\n\n"
 	       "Options:\n"
 	       "  -c, --class <name>  Select starting class (knight, rogue, pyromancer)\n"

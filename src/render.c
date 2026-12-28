@@ -1231,12 +1231,12 @@ void gg_render_world(struct gg_renderer *r, const struct gg_world *w)
 void gg_render_outcome(struct gg_renderer *r, const struct gg_world *w,
 		       enum gg_outcome outcome)
 {
-	static const char *died_banner[] = {
-		"__   _____  _   _   ____ ___ _____ ____  ",
-		"\\ \\ / / _ \\| | | | |  _ \\_ _| ____|  _ \\ ",
-		" \\ V / | | | | | | | | | | ||  _| | | | |",
-		"  | || |_| | |_| | | |_| | || |___| |_| |",
-		"  |_| \\___/ \\___/  |____/___|_____|____/ "
+	static const char *defeat_banner[] = {
+		" ____  _____ _____ _____    _  _____ ",
+		"|  _ \\| ____|  ___| ____|  / \\|_   _|",
+		"| | | |  _| | |_  |  _|   / _ \\ | |  ",
+		"| |_| | |___|  _| | |___ / ___ \\| |  ",
+		"|____/|_____|_|   |_____/_/   \\_\\_|  "
 	};
 	static const char *victory_banner[] = {
 		"__     _____ ____ _____ ___  ______   __",
@@ -1273,7 +1273,7 @@ void gg_render_outcome(struct gg_renderer *r, const struct gg_world *w,
 			     GG_COL_WHITE, 1);
 	} else {
 		for (i = 0; i < 5; i++)
-			put_centered(r, top + i, died_banner[i],
+			put_centered(r, top + i, defeat_banner[i],
 				     GG_COL_BRIGHT_RED, 1);
 		snprintf(buf, sizeof(buf), "Slain by %s (Boss HP left: %d/%d)",
 			 w->boss.full_name, w->boss.hp, w->boss.max_hp);
