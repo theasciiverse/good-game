@@ -34,7 +34,7 @@ enum gg_outcome gg_run(const struct gg_config *cfg)
 	uint64_t current_seed;
 	int outcome_ticks = 0;
 	int running = 1;
-	const uint64_t frame_ms = 1000ULL / (uint64_t)GG_TICK_HZ;
+	uint64_t next_frame; /* in thirds of a millisecond, for 33 1/3 */
 
 	if (cfg)
 		local_cfg = *cfg;
@@ -62,10 +62,10 @@ enum gg_outcome gg_run(const struct gg_config *cfg)
 		screen = GG_SCREEN_MENU;
 	}
 
+	next_frame = gg_term_now_ms() * 3ULL;
 	while (running && !gg_term_interrupted()) {
 		struct gg_input_state in;
-		uint64_t t_start = gg_term_now_ms();
-		uint64_t elapsed;
+		uint64_t now;
 		int cols;
 		int rows;
 
@@ -172,9 +172,17 @@ enum gg_outcome gg_run(const struct gg_config *cfg)
 
 		gg_renderer_flush(&renderer);
 
-		elapsed = gg_term_now_ms() - t_start;
-		if (elapsed < frame_ms)
-			gg_term_sleep_ms((long)(frame_ms - elapsed));
+		/*
+		 * Frames are due at fixed times: a sleep that lasts too long,
+		 * as on Windows and macOS, is made up for in the next frames.
+		 * After a longer stop the game goes on from where it is.
+		 */
+		next_frame += 3000ULL / (uint64_t)GG_TICK_HZ;
+		now = gg_term_now_ms() * 3ULL;
+		if (now < next_frame)
+			gg_term_sleep_ms((long)((next_frame - now + 2ULL) / 3ULL));
+		else if (now - next_frame > 300ULL)
+			next_frame = now;
 	}
 
 	gg_session_event("quit", NULL);

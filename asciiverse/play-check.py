@@ -52,7 +52,7 @@ assert number(game.logged("playing")[-1], "x") > 20, "holding D does not walk"
 first = game.fight(full=95)
 pace = game.pace()
 print(f"         {pace:.0f} pictures a second")
-assert pace > 20, "the game runs too slowly"
+assert pace > 24, "the game runs too slowly"
 print(f"         {first}:{game.logged(first)[-1]}")
 assert number(game.logged(first)[-1], "bosshp") < 200, "the boss was hardly hit"
 

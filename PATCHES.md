@@ -5,8 +5,8 @@ This is the Asciiverse packaging of
 boss-fight game for the terminal in C (MIT, `LICENSE`). Upstream is the
 `upstream` remote; this build is `master` at 00b7a46 (December 23, 2026), which
 is v0.2.1 and a change to its roadmap. The `asciiverse` branch carries the
-changes below. The bosses, the classes, all numbers and all timing are
-upstream's.
+changes below. The bosses, the classes, all numbers and the 30 frames a second
+are upstream's.
 
 ## Code
 
@@ -22,6 +22,9 @@ upstream's.
 - **Results** (`src/game.c`): from the second fight on, the game showed the result
   of the fight before, so a win after a defeat was a defeat. Every fight has its
   own now.
+- **Pace** (`src/game.c`): the game slept for the rest of every frame and never made
+  up for sleeping too long, so it ran at 21 to 27 frames a second on Windows and
+  15 to 18 on GitHub's Macs, fights and all. Frames are due at fixed times now.
 - **Session log** (`src/session.c`, `include/gg/session.h`, new; `src/game.c`):
   `LOG_LEVEL=info gg 2>gg.log` has the fights, hits taken and results; `debug`
   adds keys and the state twice a second.
