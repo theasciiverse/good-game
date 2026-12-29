@@ -36,7 +36,10 @@ are upstream's.
 
 ## Texts
 
-- The banner after a defeat says DEFEAT, to match VICTORY (`src/render.c`).
+- The banner after a defeat says DEFEAT, to match VICTORY, and the line below
+  VICTORY says WELL FOUGHT (`src/render.c`).
+- The third boss is called Oracle (`src/boss_catalog.c`; the code keeps its old
+  name).
 - The opening line is "ENTER THE FOG", as in the menu (`src/world.c`), and one
   taunt says "fool" for "hollow" (`src/boss_catalog.c`).
 - `--help` calls it a "2D ASCII Terminal Boss Rush" (`src/main.c`).

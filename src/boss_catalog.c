@@ -131,8 +131,8 @@ static const struct gg_boss_template g_boss_templates[GG_BTPL_COUNT] = {
 	},
 	{
 		GG_BTPL_PONTIFF,
-		"Pontiff",
-		"Pontiff",
+		"Oracle",
+		"Oracle",
 		250, 82, 0,
 		10.0f, 8.0f,
 		0.62f,

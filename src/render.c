@@ -1263,7 +1263,7 @@ void gg_render_outcome(struct gg_renderer *r, const struct gg_world *w,
 		for (i = 0; i < 5; i++)
 			put_centered(r, top + i, victory_banner[i],
 				     GG_COL_BRIGHT_YELLOW, 1);
-		put_centered(r, top + 6, "FOE FELLED", GG_COL_YELLOW, 1);
+		put_centered(r, top + 6, "WELL FOUGHT", GG_COL_YELLOW, 1);
 		snprintf(buf, sizeof(buf), "%s  (%s)",
 			 w->boss.full_name, w->boss.lineage);
 		put_centered(r, top + 8, buf, GG_COL_WHITE, 1);
