@@ -62,6 +62,7 @@ class Game:
                 ["/bin/sh", "-c", 'log=$1; shift; exec "$@" 2>"$log"', "sh", self.log, *command],
                 dimensions=(rows, cols), env=env)
         threading.Thread(target=self.read, daemon=True).start()
+        threading.Thread(target=self.draw, daemon=True).start()
         threading.Thread(target=self.repeat, daemon=True).start()
 
     def read(self):
@@ -76,7 +77,28 @@ class Game:
             if self.kitty and "\x1b[?u" in text:
                 self.pty.write("\x1b[?15u")
             self.output.append((time.time() - self.started, text))
+
+    def draw(self):
+        """Interprets the output beside the reading, so that a slow machine
+        falls behind here and doesn't hold up the game; then only the newest
+        whole picture counts."""
+        done, rest = 0, ""
+        while True:
+            new = len(self.output)
+            if new == done:
+                if not self.pty.isalive():
+                    return
+                time.sleep(0.002)
+                continue
             # pyte doesn't know the kitty protocol's own sequences
+            text = rest + "".join(text for _, text in self.output[done:new])
+            done = new
+            cut = text.rfind("\x1b")
+            rest = text[cut:] if cut >= 0 and not re.match(r"\x1b\[[0-9;<>?]*[a-zA-Z]", text[cut:]) else ""
+            text = text[:len(text) - len(rest)] if rest else text
+            frames = [m.start() for m in re.finditer(r"\x1b\[1;1H", text)]
+            if len(frames) > 2:
+                text = text[:frames[0]] + text[frames[-2]:]
             with self.lock:
                 self.stream.feed(re.sub(r"\x1b\[[<>?][0-9]*u", "", text))
 
@@ -120,6 +142,12 @@ class Game:
     def logged(self, what):
         with open(self.log, encoding="utf-8", errors="replace") as file:
             return re.findall(rf"^[\d.]+ {what}\b(.*)$", file.read(), re.M)
+
+    def pace(self):
+        """Pictures a second in the arena: the log has every 15th."""
+        with open(self.log, encoding="utf-8", errors="replace") as file:
+            at = [float(line.split()[0]) for line in file if " playing " in line]
+        return 15 * (len(at) - 1) / (at[-1] - at[0]) if len(at) > 2 else 0
 
     def wait(self, what, ready, seconds=20):
         end = time.time() + seconds

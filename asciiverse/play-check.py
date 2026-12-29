@@ -47,8 +47,12 @@ for attempt in range(1, 6):
     game.stop()
 else:
     sys.exit("this machine is too slow to hold a key")
+game.wait("the state in the log", lambda: game.logged("playing"))
 assert number(game.logged("playing")[-1], "x") > 20, "holding D does not walk"
 first = game.fight(full=95)
+pace = game.pace()
+print(f"         {pace:.0f} pictures a second")
+assert pace > 20, "the game runs too slowly"
 print(f"         {first}:{game.logged(first)[-1]}")
 assert number(game.logged(first)[-1], "bosshp") < 200, "the boss was hardly hit"
 
@@ -72,8 +76,9 @@ game.wait("the arena", lambda: game.shows("[Knight]"))
 assert game.shows("FLASKS: [+] [+] [+]") and game.shows("[E]Heal"), game.lines()
 if not WINDOWS:
     game.hold("d")
-    time.sleep(0.6)
+    time.sleep(1.0)
     game.hold(None)
+    game.wait("the state in the log", lambda: game.logged("playing"))
     assert number(game.logged("playing")[-1], "x") > 24, "a key kept down does not walk"
 print("\n".join(game.lines()))
 last = game.fight(full=130)
